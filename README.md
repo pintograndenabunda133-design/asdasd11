@@ -26,6 +26,7 @@ local Config = {
         targetTeam = true,
         keybind = Enum.UserInputType.MouseButton2,
         prediction = 0.165,
+        targetPart = "Head", -- "Head", "Torso", "RootPart"
     },
     esp = {
         enabled = false,
@@ -394,6 +395,23 @@ createSlider(contentFrame, "FOV (Campo de Visão)", 50, 300, Config.aimbot.fov, 
     Config.aimbot.fov = val
 end)
 
+-- Target Part Selector
+local partNames = {"Cabeça (Head)", "Torso", "Raiz (RootPart)"}
+local partValues = {"Head", "Torso", "RootPart"}
+local currentPartIndex = 2 -- Head por padrão (indice 1)
+
+for i, pv in ipairs(partValues) do
+    if pv == Config.aimbot.targetPart then
+        currentPartIndex = i
+        break
+    end
+end
+
+createDropdown(contentFrame, "Mirar em", partNames, currentPartIndex, function(index)
+    Config.aimbot.targetPart = partValues[index]
+    currentPartIndex = index
+end)
+
 createToggle(contentFrame, "Aimbot Silencioso", Config.aimbot.silent, function(val)
     Config.aimbot.silent = val
 end)
@@ -510,28 +528,42 @@ end)
 --  AIMBOT LOGIC
 -- ============================================================
 
+-- Pegar a parte do target baseado na configuração
+local function getTargetPart(character)
+    local part = nil
+    local partName = Config.aimbot.targetPart
+
+    if partName == "Head" then
+        part = character:FindFirstChild("Head")
+    elseif partName == "Torso" then
+        part = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+    elseif partName == "RootPart" then
+        part = character:FindFirstChild("HumanoidRootPart")
+    end
+
+    return part
+end
+
 local function getClosestPlayer(mousePos)
     local closest = nil
     local closestDist = Config.aimbot.fov
 
     for _, target in pairs(Players:GetPlayers()) do
-        if target ~= player and target.Character and target.Character:FindFirstChild("Head") then
+        if target ~= player and target.Character then
             local humanoid = target.Character:FindFirstChild("Humanoid")
+            if not humanoid or humanoid.Health <= 0 then continue end
+            if Config.aimbot.targetTeam and player.Team and target.Team and player.Team == target.Team then continue end
 
-            if humanoid and humanoid.Health > 0 then
-                if Config.aimbot.targetTeam then
-                    if player.Team == target.Team then continue end
-                end
+            local part = getTargetPart(target.Character)
+            if not part then continue end
 
-                local head = target.Character.Head
-                local screenPos, onScreen = camera:WorldToViewportPoint(head.Position)
+            local screenPos, onScreen = camera:WorldToViewportPoint(part.Position)
 
-                if onScreen then
-                    local dist = (Vector2.new(screenPos.X, screenPos.Y) - Vector2.new(mousePos.X, mousePos.Y)).Magnitude
-                    if dist < closestDist then
-                        closestDist = dist
-                        closest = target
-                    end
+            if onScreen then
+                local dist = (Vector2.new(screenPos.X, screenPos.Y) - Vector2.new(mousePos.X, mousePos.Y)).Magnitude
+                if dist < closestDist then
+                    closestDist = dist
+                    closest = target
                 end
             end
         end
@@ -551,10 +583,12 @@ RunService.RenderStepped:Connect(function()
     local mousePos = UserInputService:GetMouseLocation()
     local target = getClosestPlayer(mousePos)
 
-    if target and target.Character and target.Character:FindFirstChild("Head") then
-        local head = target.Character.Head
-        local targetPos = head.Position
-        local velocity = head.AssemblyLinearVelocity or Vector3.new(0, 0, 0)
+    if target and target.Character then
+        local part = getTargetPart(target.Character)
+        if not part then return end
+
+        local targetPos = part.Position
+        local velocity = part.AssemblyLinearVelocity or Vector3.new(0, 0, 0)
         local predictedPos = targetPos + velocity * Config.aimbot.prediction
 
         if not Config.aimbot.silent then
