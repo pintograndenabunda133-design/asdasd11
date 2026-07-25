@@ -364,6 +364,59 @@ local function createKeybind(parent, name, defaultKey, callback)
     end)
 end
 
+local function createDropdown(parent, name, options, defaultIndex, callback)
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1, -16, 0, 42)
+    frame.BackgroundColor3 = Color3.fromRGB(24, 24, 32)
+    frame.BorderSizePixel = 0
+    frame.Parent = parent
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -90, 1, 0)
+    label.Position = UDim2.new(0, 12, 0, 0)
+    label.BackgroundTransparency = 1
+    label.Text = name
+    label.TextColor3 = Color3.fromRGB(200, 200, 220)
+    label.TextSize = 13
+    label.Font = Enum.Font.GothamMedium
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = frame
+
+    local dropdownBtn = Instance.new("TextButton")
+    dropdownBtn.Size = UDim2.new(0, 120, 0, 28)
+    dropdownBtn.Position = UDim2.new(1, -132, 0.5, -14)
+    dropdownBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 48)
+    dropdownBtn.BorderSizePixel = 0
+    dropdownBtn.Text = options[defaultIndex] or "..."
+    dropdownBtn.TextColor3 = Color3.fromRGB(160, 160, 200)
+    dropdownBtn.TextSize = 11
+    dropdownBtn.Font = Enum.Font.GothamBold
+    dropdownBtn.Parent = frame
+
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 6)
+    btnCorner.Parent = dropdownBtn
+
+    local arrowLabel = Instance.new("TextLabel")
+    arrowLabel.Size = UDim2.new(0, 20, 0, 28)
+    arrowLabel.Position = UDim2.new(1, -24, 0.5, -14)
+    arrowLabel.BackgroundTransparency = 1
+    arrowLabel.Text = "\u{25BC}"
+    arrowLabel.TextColor3 = Color3.fromRGB(160, 160, 200)
+    arrowLabel.TextSize = 10
+    arrowLabel.Font = Enum.Font.GothamBold
+    arrowLabel.Parent = frame
+
+    local currentIdx = defaultIndex
+
+    dropdownBtn.MouseButton1Click:Connect(function()
+        currentIdx = currentIdx + 1
+        if currentIdx > #options then currentIdx = 1 end
+        dropdownBtn.Text = options[currentIdx]
+        if callback then callback(currentIdx) end
+    end)
+end
+
 local function createSpacer(parent)
     local frame = Instance.new("Frame")
     frame.Size = UDim2.new(1, -16, 0, 8)
