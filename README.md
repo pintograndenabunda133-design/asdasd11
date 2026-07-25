@@ -515,7 +515,7 @@ local function getClosestPlayer(mousePos)
     local closestDist = Config.aimbot.fov
 
     for _, target in pairs(Players:GetPlayers()) do
-        if target ~= player and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+        if target ~= player and target.Character and target.Character:FindFirstChild("Head") then
             local humanoid = target.Character:FindFirstChild("Humanoid")
 
             if humanoid and humanoid.Health > 0 then
@@ -523,8 +523,8 @@ local function getClosestPlayer(mousePos)
                     if player.Team == target.Team then continue end
                 end
 
-                local rootPart = target.Character.HumanoidRootPart
-                local screenPos, onScreen = camera:WorldToViewportPoint(rootPart.Position)
+                local head = target.Character.Head
+                local screenPos, onScreen = camera:WorldToViewportPoint(head.Position)
 
                 if onScreen then
                     local dist = (Vector2.new(screenPos.X, screenPos.Y) - Vector2.new(mousePos.X, mousePos.Y)).Magnitude
@@ -551,9 +551,10 @@ RunService.RenderStepped:Connect(function()
     local mousePos = UserInputService:GetMouseLocation()
     local target = getClosestPlayer(mousePos)
 
-    if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
-        local targetPos = target.Character.HumanoidRootPart.Position
-        local velocity = target.Character.HumanoidRootPart.AssemblyLinearVelocity or Vector3.new(0, 0, 0)
+    if target and target.Character and target.Character:FindFirstChild("Head") then
+        local head = target.Character.Head
+        local targetPos = head.Position
+        local velocity = head.AssemblyLinearVelocity or Vector3.new(0, 0, 0)
         local predictedPos = targetPos + velocity * Config.aimbot.prediction
 
         if not Config.aimbot.silent then
